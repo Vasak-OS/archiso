@@ -221,6 +221,39 @@ done
 [ "$faltantes" -eq 0 ] && ok 'audit=0 está en todas las entradas de arranque'
 
 # ---------------------------------------------------------------------------
+tema 'Reflector no bloquea la sesión gráfica'
+
+# Un destino de systemd no se da por alcanzado hasta que terminan todos los
+# trabajos que cuelgan de él. Con `reflector.service` colgado de
+# `multi-user.target`, el sistema no llegaba a `graphical.target` mientras
+# reflector calificaba mirrors por red — y `uwsm`, que espera a ese destino
+# antes de levantar el compositor, agotaba sus sesenta segundos. Medido: el
+# escritorio aparecía a los 150 s, y sin reflector a los 90 s. Ver
+# Vasak-OS/archiso#3.
+#
+# Volver a colgarlo del destino devuelve la pantalla negra de un minuto sin que
+# falle nada, así que se comprueba acá.
+
+if [ -e airootfs/etc/systemd/system/multi-user.target.wants/reflector.service ]; then
+    mal 'reflector volvió a multi-user.target.wants: son 60 s de pantalla negra'
+else
+    ok 'reflector no cuelga de multi-user.target'
+fi
+
+if [ -L airootfs/etc/systemd/system/timers.target.wants/vasak-reflector.timer ]; then
+    ok 'el temporizador que lo dispara está habilitado'
+else
+    mal 'falta timers.target.wants/vasak-reflector.timer: reflector no correría nunca'
+fi
+
+disparado=$(grep -E '^Unit=' airootfs/etc/systemd/system/vasak-reflector.timer 2>/dev/null | cut -d= -f2)
+if [ "$disparado" = 'reflector.service' ]; then
+    ok 'y dispara reflector.service'
+else
+    mal "el temporizador dispara «${disparado:-nada}» y no reflector.service"
+fi
+
+# ---------------------------------------------------------------------------
 printf '\n'
 if [ "$fallos" -eq 0 ]; then
     printf '\033[32mTodo bien.\033[0m\n'

@@ -1,0 +1,30 @@
+# Reflector sigue corriendo al arrancar, pero deja de estar en el camino.
+#
+# Estaba en `multi-user.target.wants`, y un destino no se da por alcanzado
+# hasta que terminan todos los trabajos que cuelgan de él. Reflector descarga y
+# califica mirrors por red, así que mientras tanto el sistema no llega a
+# `multi-user.target` ni a `graphical.target` — y `uwsm`, que espera a ese
+# destino antes de levantar el compositor, agota su minuto de espera. Medido en
+# QEMU sobre la imagen del 2026-09-15: el escritorio aparecía a los 150 s, y
+# arrancando con `mirror` en la línea de comandos —que es el interruptor que el
+# propio perfil trae para saltear reflector— a los 90 s. Sesenta segundos
+# exactos, que es el tope de `uwsm`. Ver Vasak-OS/archiso#3.
+#
+# Como temporizador, arranca igual de temprano y no bloquea a nadie: el
+# temporizador se activa en el acto y el servicio corre por su cuenta.
+#
+# Lo que se paga: si alguien abre el instalador en los primeros segundos, la
+# lista de mirrors puede no estar calificada todavía y la descarga va más
+# lenta. Antes eso no pasaba porque el escritorio no aparecía hasta que
+# reflector terminaba — o sea que la garantía estaba hecha de la misma espera
+# que se está sacando.
+[Unit]
+Description=Calificar los mirrors poco después de arrancar, sin bloquear
+
+[Timer]
+OnBootSec=5s
+AccuracySec=1s
+Unit=reflector.service
+
+[Install]
+WantedBy=timers.target

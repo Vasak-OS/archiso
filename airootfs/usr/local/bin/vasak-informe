@@ -13,6 +13,8 @@
 #   - qué dispositivo de video hay, y si el kernel le dio un nodo DRM — que es
 #     lo que necesita el compositor: sin `/dev/dri/card*` no hay sesion posible
 #   - si hay OpenGL, y por qué camino
+#   - si el sistema llegó a sus destinos, y qué trabajo quedó encolado sin
+#     terminar — que es lo que no se ve en ninguna otra parte
 #   - qué dijeron greetd, la sesion y el compositor
 #
 # Uso: vasak-informe [archivo]   (por omisión, /root/vasak-informe.txt)
@@ -59,6 +61,27 @@ titulo() {
     timeout 20 eglinfo -B 2>/dev/null | grep -iE 'renderer|vendor|opengl' | head -10 \
         || timeout 20 glxinfo -B 2>/dev/null | grep -iE 'renderer|vendor' | head -10 \
         || printf 'ni eglinfo ni glxinfo contestaron\n'
+
+    titulo 'Destinos y trabajos pendientes'
+    # Esto es lo que faltaba para diagnosticar la pantalla negra original.
+    #
+    # Un trabajo encolado que no termina no falla, no registra nada y no
+    # aparece en ninguna otra sección: la pantalla se queda negra y todo lo
+    # demás se ve sano. `list-jobs` es lo único que lo nombra. En el caso que
+    # originó este informe, reflector tenía en vela a `multi-user.target`, así
+    # que el sistema no llegaba a `graphical.target` y `uwsm` esperaba sus
+    # sesenta segundos antes de levantar el compositor.
+    for destino in multi-user.target graphical.target; do
+        printf '%s: %s\n' "$destino" "$(systemctl is-active "$destino" 2>/dev/null || printf 'no se pudo consultar')"
+    done
+    printf '\n'
+    systemctl list-jobs --no-pager 2>/dev/null || printf 'no se pudieron listar los trabajos\n'
+
+    titulo 'Lo que mas tardo en arrancar'
+    # Sin los `.device`: son decenas de alias del mismo disco con el mismo
+    # tiempo, y tapan los servicios, que es lo que se viene a leer.
+    systemd-analyze blame --no-pager 2>/dev/null | grep -v '\.device$' | head -15 \
+        || printf 'systemd-analyze no contesto\n'
 
     titulo 'Sesiones'
     loginctl list-sessions 2>/dev/null || printf 'loginctl no contesto\n'
