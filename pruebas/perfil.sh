@@ -199,6 +199,20 @@ tema 'El medio en vivo no paga el AppArmor del sistema instalado'
     && ok 'apparmor.service va enmascarado en el medio en vivo' \
     || mal 'apparmor.service no está enmascarado: el ISO vuelve a cargar 734 perfiles al arrancar'
 
+# `grub-btrfsd` vigila `/.snapshots` con inotify, y en un medio en vivo ese
+# directorio no existe: no hay subvolúmenes, no hay instantáneas, y no hay
+# ningún GRUB instalado cuya configuración regenerar. La unidad arrancaba y se
+# caía, y quedaba como la única en fallo de toda la imagen.
+#
+# Eso no rompe nada, y ahí está el problema: `systemctl --failed` es lo primero
+# que se mira cuando algo anda mal, y un fallo que está siempre deja de leerse.
+# Diagnosticando Vasak-OS/archiso#3 hubo que descartarlo a mano antes de poder
+# mirar lo demás. Ver Vasak-OS/archiso#8.
+[ -L airootfs/etc/systemd/system/grub-btrfsd.service ] \
+    && [ "$(readlink airootfs/etc/systemd/system/grub-btrfsd.service)" = /dev/null ] \
+    && ok 'grub-btrfsd va enmascarado en el medio en vivo' \
+    || mal 'grub-btrfsd no está enmascarado: vuelve a ser la unidad en fallo de siempre'
+
 # `audit=0` en **todas** las entradas de arranque. Si queda una sin él, ese
 # camino arranca con la consola tapada por mil líneas del kernel, y es
 # justamente donde se lee el cartel de «no pudo abrir el escritorio».
