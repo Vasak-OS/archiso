@@ -268,6 +268,43 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+tema 'La identidad del sistema la trae un paquete, no el perfil'
+
+# El perfil tenía su propio `airootfs/etc/os-release`. `mkarchiso` copia el
+# árbol **después** del pacstrap, así que esa copia le ganaba a la del paquete
+# sin que nada avisara — y ya habían quedado distintas: a la del perfil le
+# faltaban `VERSION` y `ANSI_COLOR`. Dos archivos con el mismo dato y uno solo
+# que se ve.
+#
+# Ahora el único es el de `vasak-desktop-settings`, que además es el que llega
+# al equipo instalado: el destino se arma con `pacstrap`, no copiando el
+# squashfs, así que lo que esté sólo en el perfil no sale nunca del medio live.
+if [ -e airootfs/etc/os-release ]; then
+    mal 'airootfs/etc/os-release: le gana al del paquete y se desincroniza en silencio'
+else
+    ok 'el perfil no trae su propio /etc/os-release'
+fi
+
+if grep -q '\["/etc/os-release"\]' profiledef.sh; then
+    mal 'profiledef.sh le fija permisos a /etc/os-release: se los estaría cambiando al del paquete'
+else
+    ok 'y no le toca los permisos al del paquete'
+fi
+
+# Y que el paquete que lo trae esté en el ISO. Vale por los dos caminos: en la
+# lista, o arrastrado por algo que sí está —así entra hoy, por
+# `vasakos-desktop`—.
+duenio=vasak-desktop-settings
+if ! pacman -Qq "$duenio" >/dev/null 2>&1; then
+    printf '  \033[33m·\033[0m %s\n' "$duenio no está instalado acá: no se puede comprobar quién lo arrastra"
+elif pactree -rlu "$duenio" 2>/dev/null | grep -qxFf packages.x86_64; then
+    ok "$duenio llega al ISO"
+else
+    mal "$duenio no está en packages.x86_64 ni lo arrastra nada de la lista: el medio"
+    mal "  en vivo se identificaría como Arch Linux"
+fi
+
+# ---------------------------------------------------------------------------
 printf '\n'
 if [ "$fallos" -eq 0 ]; then
     printf '\033[32mTodo bien.\033[0m\n'

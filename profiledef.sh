@@ -21,7 +21,6 @@ file_permissions=(
   ["/etc/sudoers.d/g_wheel"]="0:0:400"
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
-  ["/etc/os-release"]="0:0:777"
   ["/root"]="0:0:750"
   ["/root/.automated_script.sh"]="0:0:755"
   ["/usr/local/bin/choose-mirror"]="0:0:755"
