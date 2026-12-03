@@ -172,6 +172,12 @@ archinstall
 # instalado. `pv` mide el avance de la copia.
 arch-install-scripts
 pv
+# Registra la entrada de arranque UEFI del sistema instalado. archinstall lo
+# corre en el entorno vivo —no dentro del chroot— al poner Limine como
+# bootloader; sin este binario la instalación muere con «Binary efibootmgr does
+# not exist» después de particionar. No es del escritorio ni del sistema
+# instalado: es una herramienta del medio que instala.
+efibootmgr
 
 ## Particionado y rescate
 #
