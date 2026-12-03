@@ -215,10 +215,10 @@ open-vm-tools
 virtualbox-guest-utils
 
 ## Gestor de arranque del sistema instalado
-# Son sobre todo para el sistema instalado: el instalador los baja al destino
-# con `pacstrap` (Limine con instantáneas por defecto). En la ISO viva quedan
-# como caché y base, no se usan para arrancarla. `limine-mkinitcpio-hook` viene
-# de nuestro repositorio (receta en PKGBUILDS), no de los de Arch: tiene que
-# estar publicado antes de armar la ISO.
-limine
-limine-mkinitcpio-hook
+# Limine y su `limine-mkinitcpio-hook` NO van acá: `packages.x86_64` los
+# instalaría en el medio vivo, y el hook secuestra la generación del initramfs
+# (override del hook de pacman + wrapper de `mkinitcpio`) hacia el layout del
+# ESP, que no existe en el chroot del build — `mkarchiso` no encuentra
+# `/boot/initramfs-linux.img` y falla. El medio vivo arranca con systemd-boot;
+# Limine es sólo del sistema instalado, y lo baja el instalador al destino con
+# `pacstrap` (lista en `vasak-installer/src-tauri/paquetes.txt`).
